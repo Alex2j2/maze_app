@@ -1,4 +1,4 @@
-name: Release automática
+name: Release automática (APK + IPA)
 
 # Se ejecuta cada vez que se hace push a la rama main
 on:
@@ -11,18 +11,93 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  # ---------- Android: genera el .apk ----------
+  android:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4
 
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar el APK
+        run: flutter build apk --release
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  # ---------- iOS: genera el .ipa (sin firmar) ----------
+  ios:
+    runs-on: macos-latest
+    # Si iOS falla, la release de Android se publica igual
+    continue-on-error: true
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar para iOS (sin firma)
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar el .ipa
+        run: |
+          mkdir Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r maze_app.ipa Payload
+
+      - name: Guardar el IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: maze_app.ipa
+
+  # ---------- Release: publica los binarios ----------
+  release:
+    needs: [android, ios]
+    if: ${{ always() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar los binarios
+        uses: actions/download-artifact@v4
+        with:
+          path: binarios
+          merge-multiple: true
+
+      - name: Renombrar el APK
+        run: mv binarios/app-release.apk binarios/maze_app.apk
+
       - name: Crear la release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          ls -l binarios
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" \
+          gh release create "$TAG" binarios/* \
+            --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Release $TAG" \
             --generate-notes
