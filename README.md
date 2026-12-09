@@ -43,7 +43,7 @@ flutter doctor
 ## Cómo instalar
 
 ```bash
-git clone https://github.com/TU_USUARIO/TU_REPO.git
+git clone https://github.com/TU_USUARIO/maze_app.git
 cd TU_REPO
 flutter pub get
 flutter run
