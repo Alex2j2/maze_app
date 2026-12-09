@@ -43,7 +43,7 @@ flutter doctor
 ## Cómo instalar
 
 ```bash
-git clone https://github.com/TU_USUARIO/maze_app.git
+git clone https://github.com/TU_USUARIO/TU_REPO.git
 cd TU_REPO
 flutter pub get
 flutter run
@@ -91,4 +91,7 @@ flutter analyze        # revisar el código
 
 ## Releases automáticas
 
-Cada push a la rama `main` ejecuta el workflow de `.github/workflows/release.yml`, que crea una release nueva en GitHub con etiqueta `v1.0.N` y notas generadas automáticamente.
+Cada push a la rama `main` ejecuta el workflow de `.github/workflows/release.yml`, que compila la app y crea una release nueva en GitHub con etiqueta `v1.0.N`, notas generadas automáticamente y estos binarios:
+
+- `maze_app.apk` para Android
+- `maze_app.ipa` para iOS (sin firmar)
